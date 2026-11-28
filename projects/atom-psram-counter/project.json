@@ -5,5 +5,9 @@
   "boards": [
     "m5stack/atom-psram"
   ],
-  "upstream": "https://github.com/m5stack/M5Atom/blob/4717fcfff7edd8d638b51fcbd7c3a869c2423990/examples/Advanced/Storage/Counter/Counter.ino"
+  "upstream": "https://github.com/m5stack/M5Atom/blob/4717fcfff7edd8d638b51fcbd7c3a869c2423990/examples/Advanced/Storage/Counter/Counter.ino",
+  "tags": [
+    "example"
+  ],
+  "author_id": "m5stack"
 }

@@ -5,5 +5,9 @@
   "boards": [
     "m5stack/atom-psram"
   ],
-  "upstream": "https://github.com/m5stack/M5Unified/blob/96576a14247ddc935149145aa6b51943464120f1/examples/Basic/Button/Button.ino"
+  "upstream": "https://github.com/m5stack/M5Unified/blob/96576a14247ddc935149145aa6b51943464120f1/examples/Basic/Button/Button.ino",
+  "tags": [
+    "example"
+  ],
+  "author_id": "m5stack"
 }
