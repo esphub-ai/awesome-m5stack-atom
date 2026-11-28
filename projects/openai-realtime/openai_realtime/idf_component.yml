@@ -1,4 +1,10 @@
 dependencies:
+  peer:
+    path: "${EH_PROJECT_DIR}/peer"
+  srtp:
+    path: "${EH_PROJECT_DIR}/srtp"
+  esp-libopus:
+    path: "${EH_PROJECT_DIR}/esp-libopus"
   m5stack/m5unified:
     git: https://github.com/m5stack/M5Unified.git
     version: 96576a14247ddc935149145aa6b51943464120f1
@@ -6,4 +12,5 @@ dependencies:
   m5stack/m5gfx:
     version: "==0.3.0"
     require: public
-  joltwallet/littlefs: "==1.23.3"
+  espressif/qrcode: "^0.1.0"
+  espressif/mdns: "^1.4.2"

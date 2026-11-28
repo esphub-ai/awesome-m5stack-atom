@@ -19,10 +19,8 @@ EspHub projects and firmware examples for the **M5Stack Atom** series (`atom-psr
 
 | Slug | Name | Boards | EspHub Project ID |
 |---|---|---|---|
-| `atom-psram-counter` | Atom-PSRAM Counter | `m5stack/atom-psram` | `33e8ef01-1dbc-46e2-a5b0-c8b15f5e0206` |
-| `atom-psram-i2c-tester` | Atom-PSRAM I2C Tester | `m5stack/atom-psram` | `97c18121-e1c6-4fe5-89fc-e9df671d3611` |
-| `atom-psram-storage-notes` | Atom-PSRAM Storage Notes | `m5stack/atom-psram` | `3cec974e-4620-4a1c-9d59-42127932a7b2` |
-| `buttons` | Atom-PSRAM Buttons | `m5stack/atom-psram` | `f796eb67-a9e8-40bf-849b-7a782a7ae097` |
+| `openai-realtime` | OpenAI Realtime Voice Client | `m5stack/atoms3` | `6d7cc7c1-f071-4aaa-aeee-7f07ae130bf9` |
+| `xiaozhi` | Xiaozhi AI Assistant (AtomS3 + Echo Base) | `m5stack/atoms3` | `9bf64bd5-cfde-43cf-bde3-e39aeee7180b` |
 
 ## Local Validation & Build
 

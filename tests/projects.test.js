@@ -18,9 +18,9 @@ import { detectImageContentType, supportedBoards, validateRepo } from "../script
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
 function makeFakeAppBin({
-  chipId = 0,
+  chipId = 9,
   version = "1.0.0",
-  projectName = "buttons",
+  projectName = "xiaozhi",
   idfVersion = "v5.5.4",
   elfShaHex = "ab".repeat(32),
   extraBytes = 64,
@@ -51,11 +51,9 @@ test("repository passes full manifest and entrypoint validation", async () => {
   const { sdk, projects } = await validateRepo();
   assert.match(sdk.tag, /^v\d+\.\d+\.\d+/);
   const expectedSlugs = [
-    "atom-psram-counter",
-    "atom-psram-i2c-tester",
-    "atom-psram-storage-notes",
-    "buttons"
-];
+    "openai-realtime",
+    "xiaozhi",
+  ];
   assert.equal(projects.length, expectedSlugs.length);
   const slugs = projects.map((p) => p.slug);
   for (const expected of expectedSlugs) {
@@ -70,7 +68,7 @@ test("repository passes full manifest and entrypoint validation", async () => {
     }
     assert.equal(p.repo_path, `projects/${p.slug}`);
   }
-  assert.equal(totalTargets, 4);
+  assert.equal(totalTargets, 2);
 });
 
 test("detectImageContentType checks magic headers and extensions", () => {
@@ -86,13 +84,13 @@ test("planBuilds handles initial push, code edits, metadata-only edits, shared i
   const { projects } = await validateRepo();
   const all = projects.map((p) => ({ slug: p.slug, boards: p.boards }));
   const sha = "a".repeat(40);
-  const sample = all.find((p) => p.slug === "buttons");
+  const sample = all.find((p) => p.slug === "xiaozhi");
   assert.ok(sample);
 
   const initial = planBuilds({ allProjects: all, changedFiles: null, sha });
   assert.equal(initial.version, "a".repeat(12));
   assert.equal(initial.buildProjects.length, all.length);
-  assert.equal(initial.buildTargets.length, 4);
+  assert.equal(initial.buildTargets.length, 2);
   assert.equal(initial.publish, true);
 
   const singleEdit = planBuilds({
@@ -125,17 +123,17 @@ test("planBuilds handles initial push, code edits, metadata-only edits, shared i
     eventName: "pull_request",
     sha,
   });
-  assert.equal(sharedEdit.buildTargets.length, 4);
+  assert.equal(sharedEdit.buildTargets.length, 2);
 
   const boardFiltered = planBuilds({
     allProjects: all,
     eventName: "workflow_dispatch",
-    manualBoard: "m5stack/atom-psram",
+    manualBoard: "m5stack/atoms3",
     sha,
   });
   assert.ok(boardFiltered.buildTargets.length >= 1);
   for (const t of boardFiltered.buildTargets) {
-    assert.ok(t.endsWith(`:${"m5stack/atom-psram"}`));
+    assert.ok(t.endsWith(`:${"m5stack/atoms3"}`));
   }
 
   const tagged = planBuilds({
@@ -147,7 +145,7 @@ test("planBuilds handles initial push, code edits, metadata-only edits, shared i
     sha,
   });
   assert.equal(tagged.version, "1.2.3");
-  assert.equal(tagged.buildTargets.length, 4);
+  assert.equal(tagged.buildTargets.length, 2);
   assert.equal(tagged.publish, true);
 });
 
@@ -168,16 +166,16 @@ test("shardTargets isolates factory-demo and groups by board", () => {
 
 test("parseAppImageHeader and validateReleaseBuild verify binary integrity", () => {
   const elfSha = "cd".repeat(32);
-  const appBytes = makeFakeAppBin({ chipId: 0, elfShaHex: elfSha, idfVersion: "v5.5.4" });
+  const appBytes = makeFakeAppBin({ chipId: 9, elfShaHex: elfSha, idfVersion: "v5.5.4" });
   const header = parseAppImageHeader(appBytes);
-  assert.equal(header.chipId, 0);
+  assert.equal(header.chipId, 9);
   assert.equal(header.idfVersion, "5.5.4");
   assert.equal(header.elfSha256, elfSha);
 
   const descriptor = {
     project_id: randomUUID(),
-    board_id: "m5stack/atom-psram",
-    soc: "esp32",
+    board_id: "m5stack/atoms3",
+    soc: "esp32s3",
     version: "abcdef123456",
     sdk_version: "8.2.0",
     idf_version: "5.5.4",
@@ -308,11 +306,11 @@ test("syncProjectMetadata and publishReleaseDir exercise EspHub /v1 publish flow
 
     const synced = await syncProjectMetadata({
       project: {
-        slug: "buttons",
+        slug: "xiaozhi",
         id: projectId,
         name: "Test Project",
         description: "Test description",
-        repo_path: "projects/buttons",
+        repo_path: "projects/xiaozhi",
         images: [
           {
             file: "cover.webp",
@@ -337,17 +335,17 @@ test("syncProjectMetadata and publishReleaseDir exercise EspHub /v1 publish flow
     });
     assert.equal(synced.id, projectId);
 
-    const appBytes = makeFakeAppBin({ chipId: 0, elfShaHex: "12".repeat(32) });
+    const appBytes = makeFakeAppBin({ chipId: 9, elfShaHex: "12".repeat(32) });
     const distDir = join(work, "dist");
     await mkdir(distDir, { recursive: true });
     await writeFile(join(distDir, "app.bin"), appBytes);
     await writeFile(
       join(distDir, "build.json"),
       JSON.stringify({
-        project_slug: "buttons",
+        project_slug: "xiaozhi",
         project_id: projectId,
-        board_id: "m5stack/atom-psram",
-        soc: "esp32",
+        board_id: "m5stack/atoms3",
+        soc: "esp32s3",
         version: "0.1.0",
         sdk_version: "8.2.0",
         idf_version: "5.5.4",
