@@ -1,0 +1,16 @@
+{
+  "name": "awesome-m5stack-atom",
+  "version": "1.0.0",
+  "description": "EspHub projects and firmware examples for M5Stack Atom series",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/esphub-ai/awesome-m5stack-atom.git"
+  },
+  "scripts": {
+    "validate": "node scripts/validate.mjs",
+    "test": "node --test tests/*.test.js"
+  }
+}

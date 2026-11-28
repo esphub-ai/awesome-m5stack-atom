@@ -1,0 +1,9 @@
+{
+  "id": "3cec974e-4620-4a1c-9d59-42127932a7b2",
+  "name": "Atom-PSRAM Storage Notes",
+  "description": "Create a LittleFS note on the Atom-PSRAM and read it over serial with the board button.",
+  "boards": [
+    "m5stack/atom-psram"
+  ],
+  "upstream": "https://github.com/m5stack/M5Atom/blob/4717fcfff7edd8d638b51fcbd7c3a869c2423990/examples/Advanced/Storage/SPIFFS/SPIFFS/SPIFFS.ino"
+}
