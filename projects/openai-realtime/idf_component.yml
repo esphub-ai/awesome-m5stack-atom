@@ -1,0 +1,3 @@
+dependencies:
+  openai_realtime:
+    path: "${EH_PROJECT_DIR}/openai_realtime"

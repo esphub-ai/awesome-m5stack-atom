@@ -1,0 +1,104 @@
+menu "Embedded SDK Configuration"
+    config MEDIA_I2S_RX_TX_SHARED
+        bool "I2S RX/TX Shared"
+        default n
+    config MEDIA_I2S_RX_PDM
+        bool "I2S RX PDM"
+        depends on !MEDIA_I2S_RX_TX_SHARED
+        default n
+    config MEDIA_I2S_RX_MCLK_PIN
+        int "I2S RX MCLK Pin"
+        default 0
+    config MEDIA_I2S_RX_BCLK_PIN
+        int "I2S RX BCLK Pin"
+        default 0
+    config MEDIA_I2S_RX_LRCLK_PIN
+        int "I2S RX LRCLK Pin"
+        default 0
+    config MEDIA_I2S_RX_DATA_PIN
+        int "I2S RX DATA Pin"
+        default 0
+    config MEDIA_I2S_TX_MCLK_PIN
+        int "I2S TX MCLK Pin"
+        default 0
+    config MEDIA_I2S_TX_BCLK_PIN
+        int "I2S TX BCLK Pin"
+        default 0
+    config MEDIA_I2S_TX_LRCLK_PIN
+        int "I2S TX LRCLK Pin"
+        default 0
+    config MEDIA_I2S_TX_DATA_PIN
+        int "I2S TX DATA Pin"
+        default 0
+    config MEDIA_I2S_TX_SLOT_LEFT_ONLY
+        bool "I2S TX Slot Left Only"
+        default n
+    config MEDIA_INIT_MICROPHONE_AND_SPEAKER
+        bool "Init Microphone and Speaker"
+        default n
+    config MEDIA_ENABLE_DEBUG_AUDIO_UDP_CLIENT
+        bool "Enable Debug Audio UDP Client"
+        default n
+    config MEDIA_DEBUG_AUDIO_HOST
+        string "Debug Audio Host"
+        default "192.168.100.1"
+        depends on MEDIA_ENABLE_DEBUG_AUDIO_UDP_CLIENT
+    config MEDIA_DEBUG_AUDIO_IN_PORT
+        int "UDP port to send microphone input audio data to"
+        default 10000
+        depends on MEDIA_ENABLE_DEBUG_AUDIO_UDP_CLIENT
+    config MEDIA_DEBUG_AUDIO_OUT_PORT
+        int "UDP port to send speaker output audio data to"
+        default 10001
+        depends on MEDIA_ENABLE_DEBUG_AUDIO_UDP_CLIENT
+    config USE_WIFI_PROVISIONING_SOFTAP
+        bool "Use SoftAP for WiFi provisioning"
+        default y
+    config WIFI_SSID
+        string "WiFi SSID"
+        depends on !USE_WIFI_PROVISIONING_SOFTAP
+    config WIFI_PASSWORD
+        string "WiFi Password"
+        depends on !USE_WIFI_PROVISIONING_SOFTAP
+    config OPENAI_API_KEY
+        string "OpenAI API Key"
+        depends on !USE_WIFI_PROVISIONING_SOFTAP
+    config OPENAI_REALTIMEAPI
+        string "OpenAI Realtime API"
+        default "https://api.openai.com/v1/realtime?model=gpt-4o-mini-realtime-preview-2024-12-17"
+    config DISABLE_CONFIGURATOR_AFTER_PROVISIONED
+        bool "Disable configurator after provisioned"
+        default n
+    choice BSP_RESET_PROVISIONING
+        prompt "Reset Provisioning Mode"
+        depends on USE_WIFI_PROVISIONING_SOFTAP
+        default BSP_RESET_PROVISIONING_NONE
+        config BSP_RESET_PROVISIONING_NONE
+            bool "None"
+        config BSP_RESET_PROVISIONING_GPIO
+            bool "GPIO"
+    endchoice
+    config BSP_RESET_PROVISIONING_GPIO_NUM
+        int "Reset provisioning GPIO number"
+        depends on BSP_RESET_PROVISIONING_GPIO
+        default 0
+    choice BSP_RESET_PROVISIONING_GPIO_LEVEL
+        prompt "Reset provisioning GPIO level"
+        depends on BSP_RESET_PROVISIONING_GPIO
+        default BSP_RESET_PROVISIONING_GPIO_LEVEL_LOW
+        config BSP_RESET_PROVISIONING_GPIO_LEVEL_HIGH
+            bool "Active High"
+        config BSP_RESET_PROVISIONING_GPIO_LEVEL_LOW
+            bool "Active Low"
+    endchoice
+    config ENABLE_HEAP_MONITOR
+        bool "Enable Heap Monitor"
+        default n
+    config HEAP_MONITOR_INTERVAL_MS
+        int "Heap Monitor Interval (ms)"
+        default 1000
+        depends on ENABLE_HEAP_MONITOR
+    config ENABLE_LOG_DATACHANNEL_MESSAGES
+        bool "Enable Log DataChannel Messages"
+        default n
+endmenu

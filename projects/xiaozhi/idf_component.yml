@@ -1,0 +1,3 @@
+dependencies:
+  xiaozhi_atoms3:
+    path: "${EH_PROJECT_DIR}/xiaozhi_atoms3"
