@@ -1,4 +1,4 @@
-# Build upstream 78/xiaozhi-esp32 (m5stack/atoms3-echo-base) from immutable source.
+# Build upstream 78/xiaozhi-esp32 (M5Stack Atom boards) from immutable source.
 if(NOT CMAKE_BUILD_EARLY_EXPANSION)
     include(FetchContent)
     FetchContent_Declare(xiaozhi_src
@@ -11,9 +11,17 @@ if(NOT CMAKE_BUILD_EARLY_EXPANSION)
     endif()
 
     set(demo "${xiaozhi_src_SOURCE_DIR}/main")
-    set(BOARD_DIR "m5stack/atoms3-echo-base")
-    set(BOARD_TYPE "atoms3-echo-base")
-    set(BOARD_NAME "atoms3-echo-base")
+    if(EH_M5_BOARD_ID STREQUAL "11")
+        set(BOARD_TYPE atoms3-echo-base)
+    elseif(EH_M5_BOARD_ID STREQUAL "18")
+        set(BOARD_TYPE atoms3r-echo-base)
+    elseif(EH_M5_BOARD_ID STREQUAL "145")
+        set(BOARD_TYPE atom-echos3r)
+    else()
+        message(FATAL_ERROR "Unsupported Xiaozhi Atom board ID: ${EH_M5_BOARD_ID}")
+    endif()
+    set(BOARD_DIR "m5stack/${BOARD_TYPE}")
+    set(BOARD_NAME "${BOARD_TYPE}")
     set(BOARD_MANUFACTURER "m5stack")
     set(BUILTIN_TEXT_FONT font_noto_sans_basic_16_4)
     set(BUILTIN_ICON_FONT font_material_symbols_16_4)

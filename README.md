@@ -19,8 +19,9 @@ EspHub projects and firmware examples for the **M5Stack Atom** series (`atom-psr
 
 | Slug | Name | Boards | EspHub Project ID |
 |---|---|---|---|
+| `atoms3r-cam-stream` | AtomS3R-CAM HTTP MJPEG Stream | `m5stack/atoms3r-cam` | `b0e66078-0288-4ba7-90a0-904ddbb471fb` |
 | `openai-realtime` | OpenAI Realtime Voice Client | `m5stack/atoms3` | `6d7cc7c1-f071-4aaa-aeee-7f07ae130bf9` |
-| `xiaozhi` | Xiaozhi AI Assistant (AtomS3 + Echo Base) | `m5stack/atoms3` | `9bf64bd5-cfde-43cf-bde3-e39aeee7180b` |
+| `xiaozhi` | Xiaozhi AI Voice Assistant for Atom | `m5stack/atoms3`, `m5stack/atoms3r`, `m5stack/atom-voices3r` | `9bf64bd5-cfde-43cf-bde3-e39aeee7180b` |
 
 ## Local Validation & Build
 

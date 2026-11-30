@@ -1,11 +1,13 @@
 {
   "id": "9bf64bd5-cfde-43cf-bde3-e39aeee7180b",
-  "name": "Xiaozhi AI Assistant (AtomS3 + Echo Base)",
-  "description": "Run the Xiaozhi AI voice assistant on M5Stack AtomS3 with Atomic Echo Base (ES8311 audio codec and 128x128 GC9107/ST7735 LCD).",
+  "name": "Xiaozhi AI Voice Assistant for Atom",
+  "description": "Button-triggered voice conversations with Xiaozhi. AtomS3 and AtomS3R use an Atomic Echo Base and the built-in LCD. Atom VoiceS3R has its own microphone and speaker and runs without a display.",
   "boards": [
-    "m5stack/atoms3"
+    "m5stack/atoms3",
+    "m5stack/atoms3r",
+    "m5stack/atom-voices3r"
   ],
-  "upstream": "https://github.com/78/xiaozhi-esp32/tree/9f0dafb2b802bcefcda95ade15c1da41d1f91e27/main/boards/m5stack/atoms3-echo-base",
+  "upstream": "https://github.com/78/xiaozhi-esp32/tree/9f0dafb2b802bcefcda95ade15c1da41d1f91e27/main/boards/m5stack",
   "tags": [],
   "author_id": "esphub",
   "images": [
