@@ -9,5 +9,11 @@
     "camera",
     "stream"
   ],
-  "author_id": "esphub"
+  "author_id": "esphub",
+  "images": [
+    {
+      "file": "images/cover.png",
+      "is_cover": true
+    }
+  ]
 }
