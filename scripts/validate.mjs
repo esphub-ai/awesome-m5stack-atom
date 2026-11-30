@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 export const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 export const defaultRepoUrl = "https://github.com/esphub-ai/awesome-m5stack-atom";
-export const supportedBoards = new Set(["m5stack/atom-psram", "m5stack/atom-voices3r", "m5stack/atoms3", "m5stack/atoms3-lite", "m5stack/atoms3r", "m5stack/atoms3r-cam", "m5stack/atoms3r-ext", "m5stack/atoms3u"]);
+export const supportedBoards = new Set(["m5stack/atom-echo", "m5stack/atom-lite", "m5stack/atom-matrix", "m5stack/atom-psram", "m5stack/atom-voices3r", "m5stack/atoms3", "m5stack/atoms3-lite", "m5stack/atoms3r", "m5stack/atoms3r-cam", "m5stack/atoms3r-ext", "m5stack/atoms3u"]);
 
 export const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const uuidPattern =

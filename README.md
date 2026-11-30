@@ -6,6 +6,9 @@ EspHub projects and firmware examples for the **M5Stack Atom** series (`atom-psr
 
 | Board ID | SoC | Flash | PSRAM | `m5_board_id` |
 |---|---|---|---|---|
+| `m5stack/atom-echo` | `esp32` | 4 MB (Quad) | — | `142` |
+| `m5stack/atom-lite` | `esp32` | 4 MB (Quad) | — | `128` |
+| `m5stack/atom-matrix` | `esp32` | 4 MB (Quad) | — | `141` |
 | `m5stack/atom-psram` | `esp32` | 8 MB (Quad) | — | `129` |
 | `m5stack/atom-voices3r` | `esp32s3` | 8 MB (Quad) | Octal | `145` |
 | `m5stack/atoms3` | `esp32s3` | 8 MB (Quad) | — | `11` |
@@ -37,6 +40,9 @@ Hold the listed button while powering on the board. Keep it pressed until the ap
 
 | Board | Button |
 |---|---|
+| `m5stack/atom-echo` | BtnA (front button, GPIO 39) |
+| `m5stack/atom-lite` | BtnA (front button, GPIO 39) |
+| `m5stack/atom-matrix` | BtnA (front button, GPIO 39) |
 | `m5stack/atoms3` | BtnA (press the screen) |
 
 For an in-app **Return to EspHub Bootloader** action, include `eh_agent.h` and call `eh_enter_bootloader()` after `eh_agent_start()` succeeds. The device restarts on success. If the call returns an error, report it in the application.
