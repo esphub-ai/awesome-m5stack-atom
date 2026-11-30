@@ -1,0 +1,3 @@
+dependencies:
+  atoms3r_cam_stream:
+    path: "${EH_PROJECT_DIR}/atoms3r_cam_stream"

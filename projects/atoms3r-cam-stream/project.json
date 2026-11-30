@@ -1,0 +1,13 @@
+{
+  "id": "b0e66078-0288-4ba7-90a0-904ddbb471fb",
+  "name": "AtomS3R-CAM HTTP MJPEG Stream",
+  "description": "Live HTTP MJPEG camera streaming and web control dashboard for M5Stack AtomS3R-CAM (GC0308 / OV3660) over EspHub-managed Wi-Fi with /stream, /capture, /status, and /control endpoints.",
+  "boards": [
+    "m5stack/atoms3r-cam"
+  ],
+  "tags": [
+    "camera",
+    "stream"
+  ],
+  "author_id": "esphub"
+}
