@@ -7,10 +7,10 @@ EspHub projects and firmware examples for the **M5Stack Atom** series (`atom-psr
 | Board ID | SoC | Flash | PSRAM | `m5_board_id` |
 |---|---|---|---|---|
 | `m5stack/atom-psram` | `esp32` | 8 MB (Quad) | — | `129` |
-| `m5stack/atom-voices3r` | `esp32s3` | 8 MB (Quad) | — | `145` |
+| `m5stack/atom-voices3r` | `esp32s3` | 8 MB (Quad) | Octal | `145` |
 | `m5stack/atoms3` | `esp32s3` | 8 MB (Quad) | — | `11` |
 | `m5stack/atoms3-lite` | `esp32s3` | 8 MB (Quad) | — | `137` |
-| `m5stack/atoms3r` | `esp32s3` | 8 MB (Quad) | — | `18` |
+| `m5stack/atoms3r` | `esp32s3` | 8 MB (Quad) | Octal | `18` |
 | `m5stack/atoms3r-cam` | `esp32s3` | 8 MB (Quad) | Octal | — |
 | `m5stack/atoms3r-ext` | `esp32s3` | 8 MB (Quad) | — | `143` |
 | `m5stack/atoms3u` | `esp32s3` | 8 MB (Quad) | — | `138` |

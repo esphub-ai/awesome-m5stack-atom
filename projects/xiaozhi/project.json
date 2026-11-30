@@ -20,6 +20,15 @@
     },
     {
       "file": "images/screen3.png"
+    },
+    {
+      "file": "images/voices3r-button.png"
+    },
+    {
+      "file": "images/voices3r-playback.png"
+    },
+    {
+      "file": "images/atoms3r-reconnect.png"
     }
   ]
 }
