@@ -43,6 +43,7 @@ BOARDS = {
         "soc": "esp32s3",
         "flash_mb": 8,
         "flash_bus": "quad",
+        "psram": "octal",
         "m5_board_id": 145
     },
     "m5stack/atoms3": {
@@ -61,6 +62,7 @@ BOARDS = {
         "soc": "esp32s3",
         "flash_mb": 8,
         "flash_bus": "quad",
+        "psram": "octal",
         "m5_board_id": 18
     },
     "m5stack/atoms3r-cam": {

@@ -28,13 +28,6 @@ choice
         bool "Japanese"
 endchoice
 
-choice BOARD_TYPE
-    prompt "Target Board"
-    default BOARD_TYPE_M5STACK_ATOM_S3_ECHO_BASE
-    config BOARD_TYPE_M5STACK_ATOM_S3_ECHO_BASE
-        bool "M5Stack AtomS3 + Echo Base"
-endchoice
-
 choice DISPLAY_STYLE
     prompt "Select display style"
     default USE_DEFAULT_MESSAGE_STYLE
