@@ -174,6 +174,22 @@ static bool capture_jpeg(uint8_t **out_buf, size_t *out_len)
     return ok;
 }
 
+static const char *framesize_name(framesize_t fs)
+{
+    switch (fs) {
+    case FRAMESIZE_QQVGA:
+        return "qqvga";
+    case FRAMESIZE_QVGA:
+        return "qvga";
+    case FRAMESIZE_CIF:
+        return "cif";
+    case FRAMESIZE_VGA:
+        return "vga";
+    default:
+        return "qvga";
+    }
+}
+
 static int format_status_json(char *buf, size_t len)
 {
     wifi_ap_record_t ap = {0};
@@ -189,7 +205,7 @@ static int format_status_json(char *buf, size_t len)
         len,
         "{\"board\":\"m5stack/atoms3r-cam\",\"camera_ready\":%s,\"sensor\":\"%s\","
         "\"ip\":\"%s\",\"url\":\"http://%s/\",\"stream\":\"http://%s:81/stream\","
-        "\"capture\":\"http://%s/capture\",\"framesize\":%d,\"quality\":%d,"
+        "\"capture\":\"http://%s/capture\",\"framesize\":\"%s\",\"quality\":%d,"
         "\"vflip\":%d,\"hmirror\":%d,\"fps\":%.1f,\"frames\":%" PRIu32 ","
         "\"rssi\":%d,\"free_psram\":%zu,\"free_heap\":%zu}",
         s_cam_ready ? "true" : "false",
@@ -198,7 +214,7 @@ static int format_status_json(char *buf, size_t len)
         s_ip_str,
         s_ip_str,
         s_ip_str,
-        (int)s_frame_size,
+        framesize_name(s_frame_size),
         s_jpeg_quality,
         s_vflip,
         s_hmirror,
@@ -234,10 +250,10 @@ static const char INDEX_HTML[] =
     "<button class='primary' id='toggleBtn'>Start Stream</button>"
     "<button id='snapBtn'>Snapshot</button>"
     "<label>Size <select id='sizeSel'>"
-    "<option value='3'>QQVGA 160x120</option>"
-    "<option value='5' selected>QVGA 320x240</option>"
-    "<option value='6'>CIF 400x296</option>"
-    "<option value='8'>VGA 640x480</option>"
+    "<option value='qqvga'>QQVGA 160x120</option>"
+    "<option value='qvga' selected>QVGA 320x240</option>"
+    "<option value='cif'>CIF 400x296</option>"
+    "<option value='vga'>VGA 640x480</option>"
     "</select></label>"
     "<label>Quality <input id='qualRng' type='range' min='20' max='95' value='80'><span id='qualVal'>80</span></label>"
     "<button id='vflipBtn'>V-Flip</button>"
@@ -329,10 +345,20 @@ static esp_err_t control_handler(httpd_req_t *req)
     int rc = 0;
     if (xSemaphoreTake(s_cam_mutex, pdMS_TO_TICKS(2000)) == pdTRUE) {
         if (strcmp(var, "framesize") == 0) {
-            if (val >= FRAMESIZE_QQVGA && val <= FRAMESIZE_VGA) {
-                rc = s->set_framesize(s, (framesize_t)val);
+            framesize_t target = FRAMESIZE_INVALID;
+            if (strcmp(val_str, "qqvga") == 0) {
+                target = FRAMESIZE_QQVGA;
+            } else if (strcmp(val_str, "qvga") == 0) {
+                target = FRAMESIZE_QVGA;
+            } else if (strcmp(val_str, "cif") == 0) {
+                target = FRAMESIZE_CIF;
+            } else if (strcmp(val_str, "vga") == 0) {
+                target = FRAMESIZE_VGA;
+            }
+            if (target != FRAMESIZE_INVALID) {
+                rc = s->set_framesize(s, target);
                 if (rc == 0) {
-                    s_frame_size = (framesize_t)val;
+                    s_frame_size = target;
                 }
             } else {
                 rc = -1;
