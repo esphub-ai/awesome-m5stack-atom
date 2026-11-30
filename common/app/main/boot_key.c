@@ -8,7 +8,8 @@ static bool boot_key_held(void)
     const gpio_config_t input = {
         .pin_bit_mask = 1ULL << BOOT_KEY_GPIO,
         .mode = GPIO_MODE_INPUT,
-        .pull_up_en = GPIO_PULLUP_ENABLE,
+        // ESP32 input-only pins use the external button pull-up.
+        .pull_up_en = GPIO_IS_VALID_OUTPUT_GPIO(BOOT_KEY_GPIO) ? GPIO_PULLUP_ENABLE : GPIO_PULLUP_DISABLE,
     };
     if (gpio_config(&input) != ESP_OK) return false;
     esp_rom_delay_us(30);  // Let the input settle before sampling.

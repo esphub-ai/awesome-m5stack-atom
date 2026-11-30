@@ -33,6 +33,27 @@ CHIP_IDS = {
 }
 
 BOARDS = {
+    "m5stack/atom-echo": {
+        "boot_key_gpio": 39,
+        "soc": "esp32",
+        "flash_mb": 4,
+        "flash_bus": "quad",
+        "m5_board_id": 142,
+    },
+    "m5stack/atom-lite": {
+        "boot_key_gpio": 39,
+        "soc": "esp32",
+        "flash_mb": 4,
+        "flash_bus": "quad",
+        "m5_board_id": 128,
+    },
+    "m5stack/atom-matrix": {
+        "boot_key_gpio": 39,
+        "soc": "esp32",
+        "flash_mb": 4,
+        "flash_bus": "quad",
+        "m5_board_id": 141,
+    },
     "m5stack/atom-psram": {
         "soc": "esp32",
         "flash_mb": 8,
