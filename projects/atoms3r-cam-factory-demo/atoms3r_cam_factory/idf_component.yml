@@ -1,0 +1,11 @@
+dependencies:
+  espressif/arduino-esp32: "==3.3.13"
+  esp32async/asynctcp: "==3.4.4"
+  esp32async/espasyncwebserver: "==3.7.8"
+  bblanchon/arduinojson: "==7.4.2"
+  espressif/esp32-camera: "==2.0.14"
+  espressif/usb_device_uvc: "==1.3.1"
+  m5stack/m5unified:
+    git: https://github.com/m5stack/M5Unified.git
+    version: 96576a14247ddc935149145aa6b51943464120f1
+  m5stack/m5gfx: "==0.3.0"

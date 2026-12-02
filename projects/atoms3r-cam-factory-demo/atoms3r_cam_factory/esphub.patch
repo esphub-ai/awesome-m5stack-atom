@@ -1,0 +1,71 @@
+diff --git a/main/service/apis/api_camera.cpp b/main/service/apis/api_camera.cpp
+index b16d397..a3b8de1 100644
+--- a/main/service/apis/api_camera.cpp
++++ b/main/service/apis/api_camera.cpp
+@@ -192,7 +192,7 @@ public:
+             }
+ 
+             if (_frame.fb->format != PIXFORMAT_JPEG) {
+-                // unsigned long st = millis();
++                unsigned long st = millis();
+                 bool jpeg_converted = frame2jpg(_frame.fb, 80, &_jpg_buf, &_jpg_buf_len);
+                 if (!jpeg_converted) {
+                     log_e("JPEG compression failed");
+diff --git a/main/service/service_web_server.cpp b/main/service/service_web_server.cpp
+index d0e8215..3dac4da 100644
+--- a/main/service/service_web_server.cpp
++++ b/main/service/service_web_server.cpp
+@@ -4,11 +4,15 @@
+  * SPDX-License-Identifier: MIT
+  */
+ #include "service.h"
++#include <cstring>
++#include <strings.h>
+ #include <esp_log.h>
+ #include <mooncake.h>
+ #include <Arduino.h>
++#include <WiFi.h>
+ #include <AsyncTCP.h>
+ #include <ESPAsyncWebServer.h>
++#include "eh_agent.h"
+ #include <freertos/FreeRTOS.h>
+ #include <freertos/task.h>
+ #include "../utils/assets/assets.h"
+@@ -32,14 +36,22 @@ void start_service_web_server()
+     // Create web server
+     web_server = new AsyncWebServer(80);
+ 
+-    // Start ap
++    // Start SoftAP and join EspHub saved Wi-Fi when configured.
++    eh_wifi_config_t net{};
++    const bool has_sta = eh_wifi_list(&net, 1) > 0 && net.ssid[0] != '\0';
++    WiFi.mode(has_sta ? WIFI_AP_STA : WIFI_AP);
+     String ap_ssid = "AtomS3R-CAM-WiFi";
+     WiFi.softAP(ap_ssid, emptyString, 1, 0, 1, false);
+     spdlog::info("ap ip: {}", WiFi.softAPIP().toString().c_str());
++    if (has_sta) {
++        spdlog::info("connect sta: {}", net.ssid);
++        WiFi.begin(net.ssid, net.password);
++    }
++    explicit_bzero(&net, sizeof(net));
+ 
+     // Load page
+     web_server->on("/", HTTP_GET, [](AsyncWebServerRequest* request) {
+-        AsyncWebServerResponse* response = request->beginResponse_P(
++        AsyncWebServerResponse* response = request->beginResponse(
+             200, "text/html", AssetPool::GetImage().index_html_gz, sizeof(AssetPool::GetImage().index_html_gz));
+         response->addHeader("Content-Encoding", "gzip");
+         request->send(response);
+diff --git a/main/usb_webcam_main.cpp b/main/usb_webcam_main.cpp
+index 3aa37a5..4b580c1 100644
+--- a/main/usb_webcam_main.cpp
++++ b/main/usb_webcam_main.cpp
+@@ -107,7 +107,7 @@ static void asset_pool_injection()
+     spi_flash_mmap_handle_t handler;
+     esp_err_t err;
+     nvs_flash_init();
+-    part = esp_partition_find_first((esp_partition_type_t)233, (esp_partition_subtype_t)0x23, NULL);
++    part = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, (esp_partition_subtype_t)0x23, "assetpool");
+     if (part == 0) {
+         spdlog::error("asset pool partition not found!\n");
+         return;
