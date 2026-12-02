@@ -1,0 +1,12 @@
+{
+  "app_slot_size": 4063232,
+  "partitions": [
+    {
+      "label": "assetpool",
+      "type": "data",
+      "subtype": "0x23",
+      "size": 2097152,
+      "image": true
+    }
+  ]
+}

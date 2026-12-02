@@ -12,6 +12,9 @@ const sharedBuildFiles = new Set(["sdk.version", "scripts/build.py", ".github/wo
 const sharedBuildPrefixes = ["common/", "projects/common/"];
 const metadataFilePattern = /^(?:project\.json|.*\.(?:webp|png|jpe?g))$/i;
 
+// Factory firmware builds large upstream trees; give each target its own shard.
+export const heavyProjectPattern = /(^|-)factory-demo(-|$)/;
+
 function isSharedBuildInput(file) {
   return sharedBuildFiles.has(file) || sharedBuildPrefixes.some((prefix) => file.startsWith(prefix));
 }
@@ -33,7 +36,7 @@ export function shardTargets(targets) {
   const shards = [];
   const remaining = [];
   for (const target of sorted) {
-    if (splitTarget(target).slug === "factory-demo") {
+    if (heavyProjectPattern.test(splitTarget(target).slug)) {
       shards.push({ shard: shards.length + 1, targets: [target] });
     } else {
       remaining.push(target);

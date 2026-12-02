@@ -1,0 +1,25 @@
+{
+  "id": "d6023bfc-3d91-452a-ba29-952413297b7b",
+  "name": "AtomS3R-CAM Factory User Demo",
+  "description": "EspHub port of m5stack/AtomS3R-CAM-UserDemo (commit be215f1d) for M5Stack AtomS3R-CAM. Combines a USB Video Class (UVC) MJPEG webcam over USB-C with an on-device web dashboard served over the AtomS3R-CAM-WiFi SoftAP (192.168.4.1) featuring camera snapshot (/api/v1/capture), MJPEG streaming (/api/v1/stream), live 9-axis BMI270+BMM150 IMU telemetry over WebSocket (/api/v1/ws/imu_data), and 38 kHz IR NEC transmission on GPIO 47 (/api/v1/ir_send). Also joins EspHub-saved Wi-Fi in AP+STA mode for remote management. Unlike atoms3r-cam-stream (which provides an EspHub-managed STA camera stream with sensor controls only), this port preserves the complete official factory UserDemo with USB UVC, IMU, IR, and AssetPool web assets.",
+  "boards": [
+    "m5stack/atoms3r-cam"
+  ],
+  "upstream": "https://github.com/m5stack/AtomS3R-CAM-UserDemo/tree/be215f1d8458dec0a4ee9bb210104c8fdd8c8dc5/main",
+  "tags": [
+    "factory"
+  ],
+  "author_id": "m5stack",
+  "images": [
+    {
+      "file": "images/cover.png",
+      "is_cover": true
+    },
+    {
+      "file": "images/web-imu-ir.png"
+    },
+    {
+      "file": "images/firmware-log.png"
+    }
+  ]
+}
