@@ -1,5 +1,5 @@
 {
-  "id": "9bf64bd5-cfde-43cf-bde3-e39aeee7180b",
+  "id": "a75642a4-3cf4-4cd9-aace-cf740ed79418",
   "name": "Xiaozhi AI Voice Assistant for Atom",
   "description": "EspHub port of 78/xiaozhi-esp32 (commit 9f0dafb2) for M5Stack AtomS3, M5Stack AtomS3R, and M5Stack Atom VoiceS3R. Button-triggered voice conversations with Xiaozhi. AtomS3 and AtomS3R use an Atomic Echo Base and the built-in LCD. Atom VoiceS3R has its own microphone and speaker and runs without a display.",
   "boards": [
@@ -30,5 +30,6 @@
     {
       "file": "images/atoms3r-reconnect.png"
     }
-  ]
+  ],
+  "sync_metadata": false
 }
