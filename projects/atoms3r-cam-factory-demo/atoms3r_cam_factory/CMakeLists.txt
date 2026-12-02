@@ -40,7 +40,9 @@ if(NOT CMAKE_BUILD_EARLY_EXPANSION)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE
         CONFIG_CAMERA_XCLK_FREQ=20000000
         CONFIG_CAMERA_MODULE_M5STACK_ATOMS3R_CAM=1)
-    target_compile_options(${COMPONENT_LIB} PRIVATE -Wno-error)
+    target_compile_options(${COMPONENT_LIB} PRIVATE
+        -Wno-error
+        $<$<COMPILE_LANGUAGE:CXX>:-Wno-dangling-reference>)
 
     # Arduino WiFi.h exposes Wi-Fi and provisioning headers to its consumers.
     idf_component_get_property(arduino espressif__arduino-esp32 COMPONENT_LIB)
