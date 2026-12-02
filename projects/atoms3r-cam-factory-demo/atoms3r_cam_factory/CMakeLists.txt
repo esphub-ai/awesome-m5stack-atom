@@ -46,6 +46,11 @@ if(NOT CMAKE_BUILD_EARLY_EXPANSION)
     idf_component_get_property(arduino espressif__arduino-esp32 COMPONENT_LIB)
     target_link_libraries(${arduino} INTERFACE idf::esp_wifi idf::espressif__network_provisioning)
 
+    # M5GFX 0.3.0 board detection includes esp_psram.h when PSRAM is enabled.
+    idf_component_get_property(gfx m5stack__m5gfx COMPONENT_LIB)
+    idf_component_get_property(psram esp_psram COMPONENT_LIB)
+    target_link_libraries(${gfx} PRIVATE ${psram})
+
     # Register the upstream AssetPool.bin image for the custom assetpool data partition.
     set(asset_pool_src "${atoms3r_cam_upstream_SOURCE_DIR}/asset_pool_gen/output/AssetPool.bin")
     set(asset_pool_bin "${CMAKE_BINARY_DIR}/assetpool.bin")
