@@ -45,6 +45,11 @@ static const char *TAG = "atoms3r_cam";
 #define CAM_PIN_HREF     14
 #define CAM_PIN_PCLK     40
 
+#define HTTP_PORT          80
+#define MAX_MJPEG_STREAMS  3    /* concurrent /stream viewers (LAN + public tunnel) */
+#define STREAM_TASK_STACK  8192
+#define STREAM_TASK_PRIO   5
+
 #define PART_BOUNDARY "123456789000000000000987654321"
 static const char *STREAM_CONTENT_TYPE = "multipart/x-mixed-replace;boundary=" PART_BOUNDARY;
 static const char *STREAM_BOUNDARY = "\r\n--" PART_BOUNDARY "\r\n";
@@ -63,6 +68,8 @@ static char s_ip_str[16] = "";
 static bool s_ip_ready = false;
 static bool s_servers_started = false;
 static bool s_announced = false;
+static bool s_tunnel_enabled = false;
+static SemaphoreHandle_t s_stream_slots = NULL;
 
 static const char *sensor_pid_name(uint16_t pid)
 {
@@ -190,6 +197,14 @@ static const char *framesize_name(framesize_t fs)
     }
 }
 
+static int active_viewers(void)
+{
+    if (!s_stream_slots) {
+        return 0;
+    }
+    return MAX_MJPEG_STREAMS - (int)uxSemaphoreGetCount(s_stream_slots);
+}
+
 static int format_status_json(char *buf, size_t len)
 {
     wifi_ap_record_t ap = {0};
@@ -204,9 +219,10 @@ static int format_status_json(char *buf, size_t len)
         buf,
         len,
         "{\"board\":\"m5stack/atoms3r-cam\",\"camera_ready\":%s,\"sensor\":\"%s\","
-        "\"ip\":\"%s\",\"url\":\"http://%s/\",\"stream\":\"http://%s:81/stream\","
+        "\"ip\":\"%s\",\"url\":\"http://%s/\",\"stream\":\"http://%s/stream\","
         "\"capture\":\"http://%s/capture\",\"framesize\":\"%s\",\"quality\":%d,"
         "\"vflip\":%d,\"hmirror\":%d,\"fps\":%.1f,\"frames\":%" PRIu32 ","
+        "\"viewers\":%d,\"tunnel\":{\"enabled\":%s,\"active\":%s},"
         "\"rssi\":%d,\"free_psram\":%zu,\"free_heap\":%zu}",
         s_cam_ready ? "true" : "false",
         s_sensor_name,
@@ -220,6 +236,9 @@ static int format_status_json(char *buf, size_t len)
         s_hmirror,
         (double)s_last_fps,
         s_frames_sent,
+        active_viewers(),
+        s_tunnel_enabled ? "true" : "false",
+        eh_tunnel_active() ? "true" : "false",
         rssi,
         free_psram,
         free_heap);
@@ -262,7 +281,7 @@ static const char INDEX_HTML[] =
     "<div class='meta' id='meta'>Connecting...</div>"
     "</div>"
     "<script>"
-    "const streamUrl=`http://${location.hostname}:81/stream`;"
+    "const streamUrl='/stream';"
     "const img=document.getElementById('stream');"
     "const toggleBtn=document.getElementById('toggleBtn');"
     "let streaming=false,vflip=1,hmirror=0;"
@@ -270,7 +289,7 @@ static const char INDEX_HTML[] =
     "else{img.src='/capture?t='+Date.now();toggleBtn.textContent='Start Stream';}}"
     "toggleBtn.onclick=()=>setStream(!streaming);"
     "document.getElementById('snapBtn').onclick=()=>{window.open('/capture?t='+Date.now(),'_blank');};"
-    "async function ctrl(k,v){await fetch(`/control?var=${k}&val=${v}`);refreshStatus();}"
+    "async function ctrl(k,v){await fetch(`/control?var=${k}&val=${v}`,{method:'POST'});refreshStatus();}"
     "document.getElementById('sizeSel').onchange=e=>ctrl('framesize',e.target.value);"
     "const qr=document.getElementById('qualRng'),qv=document.getElementById('qualVal');"
     "qr.oninput=()=>qv.textContent=qr.value;"
@@ -282,7 +301,8 @@ static const char INDEX_HTML[] =
     "document.getElementById('sensor').textContent=`${d.sensor} | ${d.fps} fps`;"
     "document.getElementById('sizeSel').value=String(d.framesize);"
     "qr.value=d.quality;qv.textContent=d.quality;vflip=d.vflip;hmirror=d.hmirror;"
-    "document.getElementById('meta').textContent=`IP ${d.ip} | Stream ${d.stream} | RSSI ${d.rssi} dBm | PSRAM ${Math.round(d.free_psram/1024)} KB`;"
+    "const via=location.protocol==='https:'?`EspHub ${location.host}`:`LAN ${d.ip}`;"
+    "document.getElementById('meta').textContent=`${via} | Viewers ${d.viewers} | RSSI ${d.rssi} dBm | PSRAM ${Math.round(d.free_psram/1024)} KB`;"
     "}catch(e){}}"
     "setStream(true);refreshStatus();setInterval(refreshStatus,2500);"
     "</script></body></html>";
@@ -295,7 +315,7 @@ static esp_err_t index_handler(httpd_req_t *req)
 
 static esp_err_t status_handler(httpd_req_t *req)
 {
-    char json[512];
+    char json[640];
     format_status_json(json, sizeof(json));
     httpd_resp_set_type(req, "application/json");
     httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", "*");
@@ -389,7 +409,10 @@ static esp_err_t control_handler(httpd_req_t *req)
     return httpd_resp_sendstr(req, "OK");
 }
 
-static esp_err_t stream_handler(httpd_req_t *req)
+/* Runs on a dedicated worker task: the MJPEG response never returns while a viewer is
+ * connected, so it must not occupy the single HTTP server task that also serves /, /status,
+ * /capture and /control on the same port (the port exposed through the EspHub tunnel). */
+static esp_err_t send_mjpeg_stream(httpd_req_t *req)
 {
     esp_err_t res = httpd_resp_set_type(req, STREAM_CONTENT_TYPE);
     if (res != ESP_OK) {
@@ -436,6 +459,38 @@ static esp_err_t stream_handler(httpd_req_t *req)
     return res;
 }
 
+static void stream_worker(void *arg)
+{
+    httpd_req_t *req = (httpd_req_t *)arg;
+    send_mjpeg_stream(req);
+    httpd_req_async_handler_complete(req);
+    xSemaphoreGive(s_stream_slots);
+    vTaskDelete(NULL);
+}
+
+static esp_err_t stream_handler(httpd_req_t *req)
+{
+    if (!s_stream_slots || xSemaphoreTake(s_stream_slots, 0) != pdTRUE) {
+        httpd_resp_set_status(req, "503 Service Unavailable");
+        httpd_resp_set_hdr(req, "Retry-After", "5");
+        return httpd_resp_sendstr(req, "Too many viewers");
+    }
+
+    httpd_req_t *async_req = NULL;
+    esp_err_t err = httpd_req_async_handler_begin(req, &async_req);
+    if (err != ESP_OK) {
+        xSemaphoreGive(s_stream_slots);
+        return err;
+    }
+    if (xTaskCreate(stream_worker, "cam_stream", STREAM_TASK_STACK, async_req, STREAM_TASK_PRIO, NULL) != pdPASS) {
+        httpd_req_async_handler_complete(async_req);
+        xSemaphoreGive(s_stream_slots);
+        ESP_LOGE(TAG, "Failed to start MJPEG stream task");
+        return ESP_FAIL;
+    }
+    return ESP_OK;
+}
+
 static void start_http_servers(void)
 {
     if (s_servers_started) {
@@ -443,47 +498,31 @@ static void start_http_servers(void)
     }
 
     httpd_config_t cfg = HTTPD_DEFAULT_CONFIG();
-    cfg.server_port = 80;
+    cfg.server_port = HTTP_PORT;
     cfg.ctrl_port = 32768;
-    cfg.max_open_sockets = 6;
+    /* LAN browsers + EspHub tunnel loopback connections + long-lived MJPEG viewers. */
+    cfg.max_open_sockets = 10;
+    cfg.max_uri_handlers = 8;
     cfg.lru_purge_enable = true;
+    cfg.stack_size = 8192;
 
     httpd_handle_t web_server = NULL;
-    if (httpd_start(&web_server, &cfg) == ESP_OK) {
-        const httpd_uri_t uris[] = {
-            {.uri = "/", .method = HTTP_GET, .handler = index_handler},
-            {.uri = "/status", .method = HTTP_GET, .handler = status_handler},
-            {.uri = "/capture", .method = HTTP_GET, .handler = capture_handler},
-            {.uri = "/control", .method = HTTP_GET, .handler = control_handler},
-        };
-        for (size_t i = 0; i < sizeof(uris) / sizeof(uris[0]); i++) {
-            httpd_register_uri_handler(web_server, &uris[i]);
-        }
-        ESP_LOGI(TAG, "Web server started on http://%s/", s_ip_str);
-    } else {
-        ESP_LOGE(TAG, "Failed to start web server on port 80");
+    if (httpd_start(&web_server, &cfg) != ESP_OK) {
+        ESP_LOGE(TAG, "Failed to start web server on port %d", HTTP_PORT);
+        return;
     }
 
-    httpd_config_t stream_cfg = HTTPD_DEFAULT_CONFIG();
-    stream_cfg.server_port = 81;
-    stream_cfg.ctrl_port = 32769;
-    stream_cfg.max_open_sockets = 4;
-    stream_cfg.lru_purge_enable = true;
-    stream_cfg.stack_size = 8192;
-
-    httpd_handle_t stream_server = NULL;
-    if (httpd_start(&stream_server, &stream_cfg) == ESP_OK) {
-        const httpd_uri_t stream_uri = {
-            .uri = "/stream",
-            .method = HTTP_GET,
-            .handler = stream_handler,
-        };
-        httpd_register_uri_handler(stream_server, &stream_uri);
-        ESP_LOGI(TAG, "MJPEG stream server started on http://%s:81/stream", s_ip_str);
-    } else {
-        ESP_LOGE(TAG, "Failed to start stream server on port 81");
+    const httpd_uri_t uris[] = {
+        {.uri = "/", .method = HTTP_GET, .handler = index_handler},
+        {.uri = "/status", .method = HTTP_GET, .handler = status_handler},
+        {.uri = "/capture", .method = HTTP_GET, .handler = capture_handler},
+        {.uri = "/control", .method = HTTP_POST, .handler = control_handler},
+        {.uri = "/stream", .method = HTTP_GET, .handler = stream_handler},
+    };
+    for (size_t i = 0; i < sizeof(uris) / sizeof(uris[0]); i++) {
+        httpd_register_uri_handler(web_server, &uris[i]);
     }
-
+    ESP_LOGI(TAG, "Web server started on http://%s/ (MJPEG at /stream)", s_ip_str);
     s_servers_started = true;
 }
 
@@ -496,7 +535,7 @@ static void on_got_ip(void *arg, esp_event_base_t base, int32_t id, void *data)
     snprintf(s_ip_str, sizeof(s_ip_str), IPSTR, IP2STR(&event->ip_info.ip));
     s_ip_ready = true;
     s_announced = false;
-    ESP_LOGI(TAG, "Got IP: %s | Web: http://%s/ | Stream: http://%s:81/stream", s_ip_str, s_ip_str, s_ip_str);
+    ESP_LOGI(TAG, "Got IP: %s | Web: http://%s/ | Stream: http://%s/stream", s_ip_str, s_ip_str, s_ip_str);
 }
 
 static void check_existing_ip(void)
@@ -512,13 +551,19 @@ static void check_existing_ip(void)
     if (esp_netif_get_ip_info(netif, &info) == ESP_OK && info.ip.addr != 0) {
         snprintf(s_ip_str, sizeof(s_ip_str), IPSTR, IP2STR(&info.ip));
         s_ip_ready = true;
-        ESP_LOGI(TAG, "Detected IP: %s | Web: http://%s/ | Stream: http://%s:81/stream", s_ip_str, s_ip_str, s_ip_str);
+        ESP_LOGI(TAG, "Detected IP: %s | Web: http://%s/ | Stream: http://%s/stream", s_ip_str, s_ip_str, s_ip_str);
     }
+}
+
+void atoms3r_cam_stream_set_tunnel_enabled(bool enabled)
+{
+    s_tunnel_enabled = enabled;
 }
 
 void atoms3r_cam_stream_start(void)
 {
     s_cam_mutex = xSemaphoreCreateMutex();
+    s_stream_slots = xSemaphoreCreateCounting(MAX_MJPEG_STREAMS, MAX_MJPEG_STREAMS);
     ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, &on_got_ip, NULL));
 
     if (init_camera() != ESP_OK) {
@@ -531,7 +576,7 @@ void atoms3r_cam_stream_start(void)
             start_http_servers();
         }
         if (s_ip_ready && !s_announced && eh_connected()) {
-            char json[512];
+            char json[640];
             format_status_json(json, sizeof(json));
             eh_event("camera_ready", json);
             s_announced = true;
@@ -540,7 +585,7 @@ void atoms3r_cam_stream_start(void)
 
         char *msg = eh_message_receive();
         if (msg) {
-            char json[512];
+            char json[640];
             format_status_json(json, sizeof(json));
             eh_message_send(json, NULL);
             free(msg);
