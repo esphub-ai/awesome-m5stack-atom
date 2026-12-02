@@ -1,19 +1,23 @@
 {
   "id": "b0e66078-0288-4ba7-90a0-904ddbb471fb",
   "name": "AtomS3R-CAM HTTP MJPEG Stream",
-  "description": "Live HTTP MJPEG camera streaming and web control dashboard for M5Stack AtomS3R-CAM (GC0308 / OV3660) over EspHub-managed Wi-Fi with /stream, /capture, /status, and /control endpoints.",
+  "description": "Live HTTP MJPEG camera streaming and web control dashboard for M5Stack AtomS3R-CAM (GC0308 / OV3660) over EspHub-managed Wi-Fi. The dashboard and the /stream, /capture, /status and /control (POST) endpoints share port 80: open http://<device-ip>/ on the LAN, or https://<device-slug>.esphub.sh from anywhere through the owner-only EspHub reverse tunnel (sign in with the EspHub account that owns the device). Up to 3 concurrent stream viewers.",
   "boards": [
     "m5stack/atoms3r-cam"
   ],
   "tags": [
     "camera",
-    "stream"
+    "stream",
+    "remote-access"
   ],
   "author_id": "esphub",
   "images": [
     {
       "file": "images/cover.png",
       "is_cover": true
+    },
+    {
+      "file": "images/lan.png"
     }
   ]
 }
