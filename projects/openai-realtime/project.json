@@ -1,5 +1,5 @@
 {
-  "id": "6d7cc7c1-f071-4aaa-aeee-7f07ae130bf9",
+  "id": "a0737ab7-f2f3-4145-9b36-606d414dbe57",
   "name": "OpenAI Realtime Voice Client",
   "description": "EspHub port of ciniml/openai-realtime-embedded-sdk (commit 1461a150) for M5Stack AtomS3. Talk to the OpenAI Realtime API over WebRTC directly from M5Stack AtomS3 with Atomic Speaker and PDM microphone, with built-in HTTP configuration for the API key and endpoint.",
   "boards": [
@@ -16,5 +16,6 @@
     {
       "file": "images/screen2.png"
     }
-  ]
+  ],
+  "sync_metadata": false
 }

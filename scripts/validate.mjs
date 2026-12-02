@@ -25,6 +25,7 @@ const allowedManifestKeys = new Set([
   "upstream",
   "tags",
   "author_id",
+  "sync_metadata",
 ]);
 const allowedImageEntryKeys = new Set(["file", "is_cover"]);
 const allowedPartitionsFileKeys = new Set(["app_slot_size", "partitions"]);
@@ -382,9 +383,18 @@ export async function loadProject(slug, { root = repoRoot, allowMissingId = fals
     author_id = raw.author_id;
   }
 
+  let sync_metadata = true;
+  if (raw.sync_metadata !== undefined) {
+    if (typeof raw.sync_metadata !== "boolean") {
+      throw Error(`${slug}: sync_metadata must be a boolean`);
+    }
+    sync_metadata = raw.sync_metadata;
+  }
+
   return {
     slug,
     dir,
+    sync_metadata,
     repo_path: `projects/${slug}`,
     id,
     name,
@@ -408,14 +418,24 @@ export async function validateRepo({ root = repoRoot, allowMissingId = false } =
   if (slugs.length === 0) throw Error("No projects found under projects/");
 
   const projects = [];
-  const seenIds = new Set();
+  const seenBoardPairs = new Set();
+  const seenMetadataOwners = new Set();
   for (const slug of slugs) {
     const project = await loadProject(slug, { root, allowMissingId });
     if (project.id) {
-      if (seenIds.has(project.id)) {
-        throw Error(`Duplicate project ID ${project.id} in ${slug}`);
+      if (project.sync_metadata !== false) {
+        if (seenMetadataOwners.has(project.id)) {
+          throw Error(`Duplicate metadata owner for project ID ${project.id} in ${slug}`);
+        }
+        seenMetadataOwners.add(project.id);
       }
-      seenIds.add(project.id);
+      for (const boardId of project.boards) {
+        const pair = `${project.id}:${boardId}`;
+        if (seenBoardPairs.has(pair)) {
+          throw Error(`Duplicate project/board pair ${pair} in ${slug}`);
+        }
+        seenBoardPairs.add(pair);
+      }
     }
     projects.push(project);
   }
