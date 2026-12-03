@@ -29,15 +29,14 @@
 
 static const char *TAG = "ble_kb";
 
-/* Keep <= 18 chars so Flags + 16-bit HID UUID + Appearance + Complete Name fit in 31-byte legacy adv PDU. */
-#define BLE_KB_DEVICE_NAME   "AtomS3R-CAM KB"
+/* Keep <= 15 chars so Flags + Appearance + TX Power + HID UUID16 + Complete Name fit in 31-byte adv PDU. */
+#define BLE_KB_DEVICE_NAME   "cam3r-KB"
 #define BLE_KB_NVS_NAMESPACE "cam_kb"
 #define BLE_KB_NVS_KEY_PWD   "pwd"
 #define BLE_KB_NVS_KEY_WAKE  "wake_ms"
 #define BLE_KB_NVS_KEY_KEYMS "key_ms"
 #define BLE_KB_NVS_KEY_CLEAR "clr_pre"
 
-#define FAST_ADV_DURATION_MS 30000
 #define REPORT_ID_KEYBOARD   1
 #define KEYBOARD_REPORT_LEN  8
 
@@ -103,12 +102,12 @@ void ble_store_config_init(void);
 static SemaphoreHandle_t s_mutex = NULL;
 static esp_hidd_dev_t *s_hid_dev = NULL;
 static struct ble_hs_adv_fields s_adv_fields;
+static struct ble_hs_adv_fields s_rsp_fields;
 
 static bool s_ready = false;
 static uint16_t s_conn_handle = BLE_HS_CONN_HANDLE_NONE;
 static bool s_connected = false;
 static bool s_encrypted = false;
-static bool s_advertising = false;
 static uint8_t s_led_state = 0;
 static bool s_pending_clear_bonds = false;
 
@@ -180,7 +179,6 @@ static int gap_event_cb(struct ble_gap_event *event, void *arg)
     (void)arg;
     switch (event->type) {
     case BLE_GAP_EVENT_CONNECT:
-        s_advertising = false;
         if (event->connect.status != 0) {
             ESP_LOGW(TAG, "BLE connect failed (status=%d), restarting adv", event->connect.status);
             s_conn_handle = BLE_HS_CONN_HANDLE_NONE;
@@ -194,6 +192,20 @@ static int gap_event_cb(struct ble_gap_event *event, void *arg)
         s_encrypted = false;
         s_led_state = 0;
         ESP_LOGI(TAG, "BLE host connected (handle=%u)", s_conn_handle);
+        {
+            struct ble_gap_conn_desc desc;
+            if (ble_gap_conn_find(s_conn_handle, &desc) == 0) {
+                if (desc.sec_state.encrypted) {
+                    s_encrypted = true;
+                } else {
+                    /* Ask macOS to encrypt and persist the HID bond immediately. */
+                    int sec_rc = ble_gap_security_initiate(s_conn_handle);
+                    if (sec_rc != 0) {
+                        ESP_LOGW(TAG, "ble_gap_security_initiate rc=%d", sec_rc);
+                    }
+                }
+            }
+        }
         break;
 
     case BLE_GAP_EVENT_DISCONNECT:
@@ -225,9 +237,8 @@ static int gap_event_cb(struct ble_gap_event *event, void *arg)
         break;
 
     case BLE_GAP_EVENT_ADV_COMPLETE:
-        s_advertising = false;
         if (s_conn_handle == BLE_HS_CONN_HANDLE_NONE) {
-            start_advertising(false);
+            start_advertising(true);
         }
         break;
 
@@ -247,6 +258,7 @@ static int gap_event_cb(struct ble_gap_event *event, void *arg)
 
 static void start_advertising(bool fast)
 {
+    (void)fast;
     if (ble_gap_adv_active() || s_conn_handle != BLE_HS_CONN_HANDLE_NONE) {
         return;
     }
@@ -257,30 +269,26 @@ static void start_advertising(bool fast)
         return;
     }
 
+    rc = ble_gap_adv_rsp_set_fields(&s_rsp_fields);
+    if (rc != 0) {
+        ESP_LOGW(TAG, "ble_gap_adv_rsp_set_fields failed: %d", rc);
+    }
+
+    /* USB-powered board with Wi-Fi coexistence: stay at Apple-recommended 30..50 ms
+     * continuously so macOS Bluetooth Settings discovers cam3r-KB immediately. */
     struct ble_gap_adv_params params = {
         .conn_mode = BLE_GAP_CONN_MODE_UND,
         .disc_mode = BLE_GAP_DISC_MODE_GEN,
+        .itvl_min = BLE_GAP_ADV_ITVL_MS(30),
+        .itvl_max = BLE_GAP_ADV_ITVL_MS(50),
     };
-    int32_t duration_ms;
-    if (fast) {
-        params.itvl_min = BLE_GAP_ADV_ITVL_MS(30);
-        params.itvl_max = BLE_GAP_ADV_ITVL_MS(60);
-        duration_ms = FAST_ADV_DURATION_MS;
-    } else {
-        /* USB-powered board: keep reconnect latency snappy (200..300 ms). */
-        params.itvl_min = BLE_GAP_ADV_ITVL_MS(200);
-        params.itvl_max = BLE_GAP_ADV_ITVL_MS(300);
-        duration_ms = BLE_HS_FOREVER;
-    }
 
-    rc = ble_gap_adv_start(BLE_OWN_ADDR_PUBLIC, NULL, duration_ms, &params, gap_event_cb, NULL);
+    rc = ble_gap_adv_start(BLE_OWN_ADDR_PUBLIC, NULL, BLE_HS_FOREVER, &params, gap_event_cb, NULL);
     if (rc != 0) {
         ESP_LOGE(TAG, "ble_gap_adv_start failed: %d", rc);
-        s_advertising = false;
         return;
     }
-    s_advertising = true;
-    ESP_LOGI(TAG, "BLE advertising started (%s)", fast ? "fast" : "steady");
+    ESP_LOGI(TAG, "BLE advertising started as '%s' (30-50ms)", BLE_KB_DEVICE_NAME);
 }
 
 static void hidd_event_cb(void *args, esp_event_base_t base, int32_t id, void *data)
@@ -482,12 +490,19 @@ static void init_adv_fields(void)
     s_adv_fields.flags = BLE_HS_ADV_F_DISC_GEN | BLE_HS_ADV_F_BREDR_UNSUP;
     s_adv_fields.appearance = ESP_HID_APPEARANCE_KEYBOARD;
     s_adv_fields.appearance_is_present = 1;
+    s_adv_fields.tx_pwr_lvl = BLE_HS_ADV_TX_PWR_LVL_AUTO;
+    s_adv_fields.tx_pwr_lvl_is_present = 1;
     s_adv_fields.name = (const uint8_t *)BLE_KB_DEVICE_NAME;
     s_adv_fields.name_len = strlen(BLE_KB_DEVICE_NAME);
     s_adv_fields.name_is_complete = 1;
     s_adv_fields.uuids16 = &hid_uuid;
     s_adv_fields.num_uuids16 = 1;
     s_adv_fields.uuids16_is_complete = 1;
+
+    memset(&s_rsp_fields, 0, sizeof(s_rsp_fields));
+    s_rsp_fields.name = (const uint8_t *)BLE_KB_DEVICE_NAME;
+    s_rsp_fields.name_len = strlen(BLE_KB_DEVICE_NAME);
+    s_rsp_fields.name_is_complete = 1;
 }
 
 esp_err_t ble_keyboard_init(void)
@@ -508,6 +523,8 @@ esp_err_t ble_keyboard_init(void)
     esp_bt_controller_config_t bt_cfg = BT_CONTROLLER_INIT_CONFIG_DEFAULT();
     ESP_RETURN_ON_ERROR(esp_bt_controller_init(&bt_cfg), TAG, "bt controller init failed");
     ESP_RETURN_ON_ERROR(esp_bt_controller_enable(ESP_BT_MODE_BLE), TAG, "bt controller enable failed");
+    esp_ble_tx_power_set(ESP_BLE_PWR_TYPE_DEFAULT, ESP_PWR_LVL_P9);
+    esp_ble_tx_power_set(ESP_BLE_PWR_TYPE_ADV, ESP_PWR_LVL_P9);
     ESP_RETURN_ON_ERROR(esp_nimble_init(), TAG, "esp_nimble_init failed");
 
     init_adv_fields();
@@ -548,14 +565,18 @@ void ble_keyboard_get_status(ble_keyboard_status_t *out)
 
     int bonds = 0;
     if (s_ready) {
-        ble_store_util_count(BLE_STORE_OBJ_TYPE_OUR_SEC, &bonds);
+        int our_bonds = 0;
+        int peer_bonds = 0;
+        ble_store_util_count(BLE_STORE_OBJ_TYPE_OUR_SEC, &our_bonds);
+        ble_store_util_count(BLE_STORE_OBJ_TYPE_PEER_SEC, &peer_bonds);
+        bonds = (our_bonds > peer_bonds) ? our_bonds : peer_bonds;
     }
 
     if (s_mutex && xSemaphoreTake(s_mutex, pdMS_TO_TICKS(500)) == pdTRUE) {
         out->ready = s_ready;
         out->connected = hid_ready_to_send();
         out->encrypted = out->connected && s_encrypted;
-        out->advertising = s_advertising;
+        out->advertising = s_ready && (ble_gap_adv_active() != 0);
         out->caps_lock = out->connected && ((s_led_state & 0x02) != 0);
         out->password_set = (s_password_len > 0);
         out->password_len = s_password_len;
@@ -726,7 +747,6 @@ esp_err_t ble_keyboard_clear_bonds(void)
 
     if (ble_gap_adv_active()) {
         ble_gap_adv_stop();
-        s_advertising = false;
     }
     int rc = ble_store_clear();
     ESP_LOGI(TAG, "Cleared BLE bonds (rc=%d)", rc);

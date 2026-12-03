@@ -340,7 +340,7 @@ static const char INDEX_HTML[] =
     "<label><input type='checkbox' id='clearPre' checked>输入前 Cmd+A 清空</label>"
     "<button id='saveCfgBtn' type='button'>保存时序</button>"
     "</div></details>"
-    "<div class='hint'>首次使用：在 Mac「系统设置 → 蓝牙」中连接 <b>AtomS3R-CAM KB</b>，然后在此保存锁屏密码。"
+    "<div class='hint'>首次使用：在 Mac「系统设置 → 蓝牙」中连接 <b>cam3r-KB</b>，然后在此保存锁屏密码。"
     "锁屏时点击「唤醒并解锁 Mac」，设备将通过蓝牙键盘唤醒屏幕、输入密码并回车解锁。密码仅保存在设备本地 NVS，不会在接口中明文回传。</div>"
     "</div>"
     "<script>"
