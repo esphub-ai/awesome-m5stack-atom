@@ -408,7 +408,7 @@ bool led_settings_apply_json(led_settings_t *settings, const char *json, char *e
         } else if (what && strcmp(what, "color") == 0) {
             led_settings_next_color(&next);
         } else {
-            ok = fail(err, err_len, "next must be \"effect\" or \"color\"");
+            ok = fail(err, err_len, "next must be effect or color");
         }
     }
     if (ok && (item = cJSON_GetObjectItemCaseSensitive(root, "effect"))) {
