@@ -1,0 +1,28 @@
+{
+  "id": "efeae235-802b-44e3-8ba7-4e05364f01f3",
+  "name": "Atom Matrix LED Web",
+  "description": "Light effects for the 5x5 RGB LED matrix of the M5Stack Atom-Matrix, controlled from the button under the matrix, a web page or EspHub. Click the matrix for the next effect (Rainbow, Breathe, Solid, Blink, Ripple, Sparkle, Heart, Off), hold it for the next color, and double-click it to scroll the device's IP address across the matrix. The web page shows a live preview and sets the effect, color and brightness on the LAN at http://<device-ip>/ or from anywhere at https://<device-slug>.esphub.sh through the EspHub tunnel, signed in with the EspHub account that owns the device. EspHub messages (devices_send) and the led console command do the same. Brightness is capped at the M5Atom library's level of 40/255 to protect the LEDs and the cover. Settings survive a restart. Wi-Fi uses the networks saved in EspHub.",
+  "boards": [
+    "m5stack/atom-matrix"
+  ],
+  "tags": [
+    "led",
+    "interactive"
+  ],
+  "author_id": "esphub",
+  "images": [
+    {
+      "file": "images/cover.png",
+      "is_cover": true
+    },
+    {
+      "file": "images/effects.png"
+    },
+    {
+      "file": "images/ip-scroll.png"
+    },
+    {
+      "file": "images/web-sync.png"
+    }
+  ]
+}

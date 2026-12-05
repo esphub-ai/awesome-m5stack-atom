@@ -1,0 +1,15 @@
+# Target, flash size and partitions come from EspHub. The Atom Matrix has no PSRAM.
+
+# Web server. Requests through the esphub.sh tunnel carry long headers.
+CONFIG_HTTPD_MAX_REQ_HDR_LEN=1024
+CONFIG_HTTPD_MAX_URI_LEN=256
+CONFIG_LWIP_MAX_SOCKETS=16
+
+# esphub.sh reverse tunnel without PSRAM (eh_tunnel_config_t in eh_agent.h): loopback to
+# the web server, 16 KiB TLS records, and a private mbedTLS pool with dynamic TLS buffers.
+CONFIG_LWIP_NETIF_LOOPBACK=y
+CONFIG_MBEDTLS_SSL_IN_CONTENT_LEN=16384
+CONFIG_MBEDTLS_CUSTOM_MEM_ALLOC=y
+CONFIG_MBEDTLS_DYNAMIC_BUFFER=y
+CONFIG_MBEDTLS_DYNAMIC_FREE_CONFIG_DATA=y
+CONFIG_MBEDTLS_DYNAMIC_FREE_CA_CERT=y

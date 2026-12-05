@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atom Matrix LED</title>
+<style>
+  :root { --accent: #ff4000; --level: 1; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: #0c0d10; color: #e9eaee;
+         font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 440px; margin: 0 auto; padding: 22px 18px 28px; }
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  h1 { font-size: 20px; margin: 0; letter-spacing: .2px; }
+  .sub { color: #8b8e98; font-size: 13px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+          background: #181a20; color: #9a9da7; font-size: 12px; white-space: nowrap; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #555; }
+  .online .dot { background: #4cd964; }
+  .stage { display: grid; place-items: center; height: 214px; margin-bottom: 14px; border-radius: 22px;
+           background: radial-gradient(circle at 50% 55%, #16181e 0, #0f1014 70%); }
+  .matrix { display: grid; grid-template-columns: repeat(5, 26px); gap: 9px; padding: 16px; border-radius: 16px;
+            background: #08090b; box-shadow: inset 0 0 0 1px #1d2027, 0 10px 30px rgba(0,0,0,.45); }
+  .px { width: 26px; height: 26px; border-radius: 6px; background: #111111; }
+  section { background: #14161b; border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+  h2 { margin: 0 0 10px; font-size: 12px; font-weight: 600; letter-spacing: .8px; text-transform: uppercase; color: #8b8e98; }
+  .effects { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  button { font: inherit; cursor: pointer; }
+  button.effect { padding: 11px 4px; border: 1px solid #242730; border-radius: 12px; background: #1a1c22; color: #d8dae0; }
+  button.effect.active { border-color: var(--accent); background: #22252d; color: #fff; box-shadow: 0 0 0 1px var(--accent) inset; }
+  .palette { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .swatch { width: 30px; height: 30px; border-radius: 50%; border: 2px solid transparent; padding: 0; }
+  .swatch.active { border-color: #fff; }
+  input[type=color] { width: 36px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; }
+  .hint { margin-top: 8px; color: #7d808a; font-size: 12px; min-height: 16px; }
+  .row { display: flex; align-items: center; gap: 12px; }
+  input[type=range] { flex: 1; accent-color: var(--accent); }
+  .value { width: 44px; text-align: right; font-variant-numeric: tabular-nums; }
+  button.plain { width: 100%; padding: 11px; border: 1px solid #242730; border-radius: 12px; background: #1a1c22; color: #d8dae0; }
+  footer { margin-top: 16px; color: #6f727c; font-size: 12px; text-align: center; }
+  .toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); padding: 8px 14px; border-radius: 10px;
+           background: #3a1d1d; color: #ffb4b4; font-size: 13px; display: none; }
+  .toast.ok { background: #1b2b20; color: #b6f0c4; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Atom Matrix LED</h1>
+      <div class="sub" id="board">Loading...</div>
+    </div>
+    <span class="pill" id="hub"><span class="dot"></span><span id="hub-text">EspHub</span></span>
+  </header>
+
+  <div class="stage"><div class="matrix" id="matrix"></div></div>
+
+  <section>
+    <h2>Effect</h2>
+    <div class="effects" id="effects"></div>
+  </section>
+
+  <section>
+    <h2>Color</h2>
+    <div class="palette" id="palette">
+      <input type="color" id="custom" title="Custom color">
+    </div>
+    <div class="hint" id="color-hint"></div>
+  </section>
+
+  <section>
+    <h2>Brightness</h2>
+    <div class="row">
+      <input type="range" id="brightness" min="0" max="100" step="1">
+      <span class="value" id="brightness-value"></span>
+    </div>
+    <div class="hint">100% is the M5Atom library's top level. Brighter would overheat the LEDs and the cover.</div>
+  </section>
+
+  <section>
+    <button class="plain" id="show-ip">Scroll the IP address on the matrix</button>
+  </section>
+
+  <footer>Press the matrix: click for the next effect, double-click to scroll the IP address, hold for the next color.</footer>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+// ---- effects: a mirror of led_effect_frame() in led_logic.c ----
+const W = 5;
+const N = 25;
+const HEART_ROWS = [0x0a, 0x1f, 0x1f, 0x0e, 0x04];
+
+function scale(c, k) {
+  return [Math.floor(c[0] * k + 0.5), Math.floor(c[1] * k + 0.5), Math.floor(c[2] * k + 0.5)];
+}
+
+function hueToRgb(hue) {
+  const h = hue * 6;
+  const sector = Math.trunc(h) % 6;
+  const f = h - Math.floor(h);
+  const up = Math.floor(255 * f + 0.5);
+  const down = Math.floor(255 * (1 - f) + 0.5);
+  switch (sector) {
+    case 0: return [255, up, 0];
+    case 1: return [down, 255, 0];
+    case 2: return [0, 255, up];
+    case 3: return [0, down, 255];
+    case 4: return [up, 0, 255];
+    default: return [255, 0, down];
+  }
+}
+
+function hash32(x) {
+  x = (x ^ (x >>> 16)) >>> 0;
+  x = Math.imul(x, 0x7feb352d) >>> 0;
+  x = (x ^ (x >>> 15)) >>> 0;
+  x = Math.imul(x, 0x846ca68b) >>> 0;
+  x = (x ^ (x >>> 16)) >>> 0;
+  return x;
+}
+
+function pulse(phase, center) {
+  const d = (phase - center) / 0.06;
+  return Math.exp(-d * d);
+}
+
+function effectFrame(effect, color, t) {
+  const frame = new Array(N);
+  const fill = (c) => frame.fill(c);
+  switch (effect) {
+    case "rainbow": {
+      const base = (t % 4000) / 4000;
+      for (let y = 0; y < 5; y++) {
+        for (let x = 0; x < W; x++) {
+          const hue = base - (x + y) / 10;
+          frame[x + W * y] = hueToRgb(hue - Math.floor(hue));
+        }
+      }
+      break;
+    }
+    case "breathe": {
+      const phase = (t % 3000) / 3000;
+      const level = (1 - Math.cos(2 * Math.PI * phase)) / 2;
+      fill(scale(color, 0.03 + 0.97 * level * level));
+      break;
+    }
+    case "solid":
+      fill(color);
+      break;
+    case "blink":
+      fill(t % 1000 < 500 ? color : [0, 0, 0]);
+      break;
+    case "ripple": {
+      const radius = 3.4 * (t % 1600) / 1600;
+      for (let y = 0; y < 5; y++) {
+        for (let x = 0; x < W; x++) {
+          const d = Math.sqrt((x - 2) * (x - 2) + (y - 2) * (y - 2));
+          const k = 1 - Math.abs(d - radius);
+          frame[x + W * y] = scale(color, k > 0 ? k * k : 0);
+        }
+      }
+      break;
+    }
+    case "sparkle":
+      for (let i = 0; i < N; i++) {
+        const tt = t + hash32(i + 1) % 1400;
+        const cycle = Math.floor(tt / 1400) >>> 0;
+        const u = (tt % 1400) / 1400;
+        const lit = hash32((Math.imul(cycle, 31) + i) >>> 0) % 3 === 0;
+        frame[i] = scale(color, 0.06 + (lit ? 0.94 * (1 - u) * (1 - u) : 0));
+      }
+      break;
+    case "heart": {
+      const phase = (t % 1200) / 1200;
+      const beat = Math.max(pulse(phase, 0.08), 0.7 * pulse(phase, 0.30));
+      const lit = scale(color, 0.35 + 0.65 * beat);
+      for (let y = 0; y < 5; y++) {
+        for (let x = 0; x < W; x++) frame[x + W * y] = (HEART_ROWS[y] >> x) & 1 ? lit : [0, 0, 0];
+      }
+      break;
+    }
+    default:
+      fill([0, 0, 0]);
+  }
+  return frame;
+}
+// ---- end of effects ----
+
+const $ = (id) => document.getElementById(id);
+let state = null;
+let dragging = false;
+const pixels = [];
+
+for (let i = 0; i < N; i++) {
+  const p = document.createElement("div");
+  p.className = "px";
+  $("matrix").appendChild(p);
+  pixels.push(p);
+}
+
+function hexToRgb(hex) {
+  const v = parseInt(hex.slice(1), 16);
+  return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+}
+
+// Shows the 8-bit effect colors as light on a dark pixel. The LEDs run at most at level
+// 40 of 255, which a screen would show far too dark, so the preview only dims with the
+// brightness.
+const DARK = 17;
+function drawMatrix(t) {
+  if (state) {
+    const on = state.effect !== "off" && state.brightness > 0;
+    const frame = on ? effectFrame(state.effect, hexToRgb(state.color), t) : effectFrame("off", [0, 0, 0], t);
+    const level = 0.5 + 0.5 * state.brightness / 100;
+    for (let i = 0; i < N; i++) {
+      const [r, g, b] = frame[i].map((v) => Math.round(DARK + v * level * (255 - DARK) / 255));
+      const glow = frame[i][0] + frame[i][1] + frame[i][2] > 60;
+      pixels[i].style.background = `rgb(${r},${g},${b})`;
+      pixels[i].style.boxShadow = glow ? `0 0 14px 2px rgba(${r},${g},${b},.5)` : "inset 0 0 0 1px #1b1d23";
+    }
+  }
+  requestAnimationFrame(drawMatrix);
+}
+
+function showToast(text, ok) {
+  const t = $("toast");
+  t.textContent = text;
+  t.className = ok ? "toast ok" : "toast";
+  t.style.display = "block";
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => (t.style.display = "none"), 3000);
+}
+
+function effectInfo(id) {
+  return state.effects.find((e) => e.id === id) || { id, label: id, color: false };
+}
+
+function render(next) {
+  const first = !state;
+  state = next;
+  $("board").textContent = state.ip ? `${state.board} · ${state.ip}` : `${state.board} · offline`;
+  $("hub").classList.toggle("online", state.hub);
+  $("hub-text").textContent = state.hub ? "EspHub online" : "EspHub offline";
+
+  if (first) {
+    for (const e of state.effects) {
+      const b = document.createElement("button");
+      b.className = "effect";
+      b.dataset.id = e.id;
+      b.textContent = e.label;
+      b.onclick = () => send("api/state", { effect: e.id });
+      $("effects").appendChild(b);
+    }
+    for (const c of state.palette) {
+      const s = document.createElement("button");
+      s.className = "swatch";
+      s.dataset.color = c;
+      s.style.background = c;
+      s.title = c;
+      s.onclick = () => pickColor(c);
+      $("palette").insertBefore(s, $("custom"));
+    }
+  }
+  for (const b of $("effects").children) b.classList.toggle("active", b.dataset.id === state.effect);
+  for (const s of $("palette").querySelectorAll(".swatch")) s.classList.toggle("active", s.dataset.color === state.color);
+  $("custom").value = state.color;
+
+  const info = effectInfo(state.effect);
+  $("color-hint").textContent = info.color ? "" : `${info.label} does not use the color. Picking a color switches to Solid.`;
+  if (!dragging) $("brightness").value = state.brightness;
+  $("brightness-value").textContent = `${state.brightness}%`;
+  document.documentElement.style.setProperty("--accent", info.color ? state.color : "#ff6e0c");
+}
+
+async function send(path, patch) {
+  try {
+    const r = await fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(patch || {}),
+    });
+    const body = await r.json();
+    if (!r.ok) return showToast(body.error || `HTTP ${r.status}`);
+    render(body);
+    return true;
+  } catch (e) {
+    showToast("The Atom Matrix did not answer");
+  }
+}
+
+function pickColor(color) {
+  const patch = { color };
+  if (!effectInfo(state.effect).color) patch.effect = "solid";
+  send("api/state", patch);
+}
+
+async function load() {
+  try {
+    const r = await fetch("api/state", { cache: "no-store" });
+    if (r.ok) render(await r.json());
+  } catch (e) {
+    /* Try again on the next poll */
+  }
+}
+
+$("custom").addEventListener("change", (e) => pickColor(e.target.value));
+$("brightness").addEventListener("input", (e) => {
+  dragging = true;
+  $("brightness-value").textContent = `${e.target.value}%`;
+});
+$("brightness").addEventListener("change", (e) => {
+  dragging = false;
+  send("api/state", { brightness: Number(e.target.value) });
+});
+$("show-ip").addEventListener("click", async () => {
+  if (await send("api/show-ip")) showToast("Watch the matrix", true);
+});
+
+load();
+setInterval(() => { if (!document.hidden && !dragging) load(); }, 2000);
+requestAnimationFrame(drawMatrix);
+</script>
+</body>
+</html>
