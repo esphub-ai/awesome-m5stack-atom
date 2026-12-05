@@ -2,6 +2,15 @@
 
 EspHub projects and firmware examples for the **M5Stack Atom** series (`atom-echo`, `atom-lite`, `atom-matrix`, `atom-psram`, `atom-voices3r`, `atoms3`, `atoms3-lite`, `atoms3r`, `atoms3r-cam`, `atoms3r-ext`, `atoms3u`).
 
+## On EspHub
+
+[EspHub](https://esphub.ai) gives coding agents such as Claude Code, Codex, and Cursor MCP tools to build, wirelessly OTA-flash, roll back, and remotely access ESP32 boards. The projects in this repository are published to the EspHub catalog and can be installed over the air.
+
+- **Board pages:** [M5Stack Atom-Echo](https://esphub.ai/boards/m5stack/atom-echo) · [M5Stack Atom-Lite](https://esphub.ai/boards/m5stack/atom-lite) · [M5Stack Atom-Matrix](https://esphub.ai/boards/m5stack/atom-matrix) · [M5Stack Atom-PSRAM](https://esphub.ai/boards/m5stack/atom-psram) · [M5Stack Atom VoiceS3R](https://esphub.ai/boards/m5stack/atom-voices3r) · [M5Stack AtomS3](https://esphub.ai/boards/m5stack/atoms3) · [M5Stack AtomS3-Lite](https://esphub.ai/boards/m5stack/atoms3-lite) · [M5Stack AtomS3R](https://esphub.ai/boards/m5stack/atoms3r) · [M5Stack AtomS3R-CAM](https://esphub.ai/boards/m5stack/atoms3r-cam) · [M5Stack AtomS3R-Ext](https://esphub.ai/boards/m5stack/atoms3r-ext) · [M5Stack AtomS3U](https://esphub.ai/boards/m5stack/atoms3u)
+- **Project pages:** [Atom Matrix LED Web](https://esphub.ai/projects/atom-matrix-led-web) · [AtomS3R-CAM Factory User Demo](https://esphub.ai/projects/atoms3r-cam-factory-user-demo) · [AtomS3R-CAM HTTP MJPEG Stream](https://esphub.ai/projects/atoms3r-cam-http-mjpeg-stream) · [OpenAI Realtime Voice Assistant](https://esphub.ai/projects/openai-realtime-voice-assistant) · [Xiaozhi AI Voice Assistant](https://esphub.ai/projects/xiaozhi-ai-voice-assistant)
+- **Compare:** [ESP32-S3 boards with display](https://esphub.ai/boards/best/esp32-s3-display) · [ESP32 boards for voice & AI assistants](https://esphub.ai/boards/best/esp32-voice-ai) · [ESP32 camera boards](https://esphub.ai/boards/best/esp32-camera)
+- **Browse:** [All M5Stack boards](https://esphub.ai/boards/m5stack) · [All ESP32 boards](https://esphub.ai/boards) · [All projects](https://esphub.ai/projects)
+
 ## Supported Boards
 
 | Board ID | SoC | Flash | PSRAM | `m5_board_id` |
