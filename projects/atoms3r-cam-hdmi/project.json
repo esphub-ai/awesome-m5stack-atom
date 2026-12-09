@@ -1,0 +1,26 @@
+{
+  "id": "fd55d865-2133-4908-8d66-538ddf75017d",
+  "name": "AtomS3R-CAM HDMI Output",
+  "description": "Live HDMI 720p60 (1280x720 @ 60Hz) camera output for M5Stack AtomS3R-CAM (GC0308 / OV3660) docked on the M5Stack Atomic Display Base (Gowin GW1NR-9C FPGA + LT8618SX RGB-to-HDMI bridge). Streams RGB565 frames over dual-core pipelined capture and 80 MHz SPI2 DMA with three runtime output modes (hd: 640x360 16:9 VGA crop x2, fast: 320x180 16:9 QVGA crop x4 for higher FPS, full: 480x360 4:3 full FOV pillarboxed x2), flicker-free toggleable corner OSD, SMPTE 75% color-bar test pattern, and EspHub remote CLI control (`hdmi status|mode|osd|colorbar|flip|mirror|reinit`). Requires an M5Stack Atomic Display Base attached to the bottom GPIO header.",
+  "boards": [
+    "m5stack/atoms3r-cam"
+  ],
+  "tags": [
+    "camera",
+    "hdmi",
+    "display"
+  ],
+  "author_id": "esphub",
+  "images": [
+    {
+      "file": "images/cover.png",
+      "is_cover": true
+    },
+    {
+      "file": "images/mode-full.png"
+    },
+    {
+      "file": "images/colorbar.png"
+    }
+  ]
+}
