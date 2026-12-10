@@ -1,0 +1,30 @@
+{
+  "id": "f671ceb2-ec6c-4856-998a-8f0bb820e7b4",
+  "name": "Atom Neon Pinball",
+  "description": "Dual-hand 60 FPS arcade pinball game for M5Stack AtomS3 and AtomS3R mounted on the M5Stack Atom JoyStick controller base. Left hand controls the left flipper (button/stick) and table nudge (left stick X with TILT protection); right hand controls the right flipper and analog spring plunger (pull right stick in the shooter lane). Features three neon pop bumpers with escalating combo audio on the GPIO5 passive buzzer, A-B-C top rollover lanes with flipper lane-cycling (up to 5x multiplier), three left drop targets that trigger 2-ball Multiball and re-arm the left kickback saver, 4.5s ball save, synced dual WS2812C RGB LEDs on GPIO6, 180-degree rotation toggle (hold both stick clicks), NVS high-score persistence, and EspHub remote CLI (`pinball`). Requires an M5Stack Atom JoyStick base (turn its power switch ON) for dual-hand controls.",
+  "boards": [
+    "m5stack/atoms3",
+    "m5stack/atoms3r"
+  ],
+  "tags": [
+    "game",
+    "interactive",
+    "display"
+  ],
+  "author_id": "esphub",
+  "images": [
+    {
+      "file": "images/cover.png",
+      "is_cover": true
+    },
+    {
+      "file": "images/title.png"
+    },
+    {
+      "file": "images/plunger.png"
+    },
+    {
+      "file": "images/multiball.png"
+    }
+  ]
+}
