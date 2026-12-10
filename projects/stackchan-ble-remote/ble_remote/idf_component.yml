@@ -1,0 +1,7 @@
+dependencies:
+  m5stack/m5gfx:
+    version: "==0.3.0"
+    require: public
+  espressif/led_strip:
+    version: "^3.0.0"
+    require: public

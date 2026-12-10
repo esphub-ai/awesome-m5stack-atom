@@ -1,0 +1,20 @@
+{
+  "id": "a8e50002-7c3b-4f92-9a1e-5b74c20f8d10",
+  "name": "StackChan BLE Joystick Remote",
+  "description": "NimBLE GATT central controller for M5Stack AtomS3R docked on the M5Stack Atom JoyStick base, controlling StackChan's Grok Bot animated face and pan/tilt servos. Left stick drives neck servos, right stick drives eye gaze, L/R shoulder buttons cycle expressions (short press) or trigger single-eye protective winks (hold), L3 nods, R3 triggers happy bounce/wiggle, and center screen button blinks/re-centers (short press) or toggles Auto/Manual mode (long press).",
+  "boards": [
+    "m5stack/atoms3r"
+  ],
+  "tags": [
+    "interactive",
+    "display"
+  ],
+  "author_id": "esphub",
+  "images": [
+    {
+      "file": "images/cover.png",
+      "is_cover": true
+    }
+  ],
+  "sync_metadata": false
+}
