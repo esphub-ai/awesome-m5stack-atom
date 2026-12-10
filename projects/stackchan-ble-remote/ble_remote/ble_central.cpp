@@ -8,7 +8,6 @@
 #include "host/util/util.h"
 #include "nimble/nimble_port.h"
 #include "nimble/nimble_port_freertos.h"
-#include "services/gap/ble_svc_gap.h"
 
 namespace remote {
 
@@ -245,8 +244,6 @@ void BleCentralClient::init() {
     }
     ble_hs_cfg.reset_cb = on_reset;
     ble_hs_cfg.sync_cb = on_sync;
-    ble_svc_gap_init();
-    ble_svc_gap_device_name_set("AtomJoy-StackChan");
     nimble_port_freertos_init(nimble_host_task);
 }
 
