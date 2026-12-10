@@ -1,0 +1,3 @@
+dependencies:
+  ble_remote:
+    path: "${EH_PROJECT_DIR}/ble_remote"
