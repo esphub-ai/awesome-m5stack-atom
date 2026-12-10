@@ -28,7 +28,7 @@ static remote::BleCentralClient g_ble;
 static volatile bool g_req_rotate = false;
 static bool g_inverted_180 = false;
 static bool g_manual_mode = false;
-static uint8_t g_local_expr = grok_ble::EXPR_NEUTRAL;
+static uint8_t g_local_expr = grok_ble::EXPR_IDLE;
 static JoyInput g_last_in;
 
 static int cmd_remote(int argc, char **argv, eh_out_t *out) {
@@ -61,51 +61,58 @@ static int cmd_remote(int argc, char **argv, eh_out_t *out) {
 
 static uint16_t expr_accent_565(uint8_t expr) {
     switch (expr) {
-        case grok_ble::EXPR_HAPPY:     return 0xFDE8; // gold
+        case grok_ble::EXPR_HAPPY:     return 0xFD40; // tangerine
+        case grok_ble::EXPR_WORKING:   return 0x92DF; // violet
+        case grok_ble::EXPR_THINKING:  return 0xCE79; // crisp silver
+        case grok_ble::EXPR_CELEBRATE: return 0xF973; // hot pink
         case grok_ble::EXPR_SURPRISED: return 0x671F; // sky cyan
-        case grok_ble::EXPR_CURIOUS:   return 0x46FA; // mint
-        case grok_ble::EXPR_ANGRY:     return 0xF9E6; // crimson
-        case grok_ble::EXPR_DROWSY:    return 0x8B9F; // lavender
-        case grok_ble::EXPR_RECOIL:    return 0x7D7F; // pale ice
-        case grok_ble::EXPR_PROTECT:   return 0xFC37; // pink
-        case grok_ble::EXPR_EXCITED:   return 0xFB7A; // magenta
-        default:                       return 0x24DF; // grok blue
+        case grok_ble::EXPR_ALERT:     return 0xF927; // alert red
+        case grok_ble::EXPR_NOTIFY:    return 0x143F; // notify blue
+        case grok_ble::EXPR_SLEEPING:  return 0x8B9F; // lavender
+        default:                       return 0xFFFF; // crisp grok white
     }
 }
 
 static void draw_mini_grok_eyes(M5Canvas &c, uint8_t expr, float gx, float gy, bool wink_l, bool wink_r, uint16_t accent) {
-    int cx = 64 + (int)(gx * 10.0f);
-    int cy = 48 + (int)(-gy * 6.0f);
-    c.fillCircle(64, 48, 28, c.color565(12, 18, 32));
-    c.drawCircle(64, 48, 28, accent);
+    int cx = 64 + (int)(gx * 7.0f);
+    int cy = 47 + (int)(-gy * 5.0f);
+    if (expr == grok_ble::EXPR_THINKING) {
+        c.fillCircle(42, 48, 6, TFT_WHITE);
+        c.fillCircle(64, 46, 8, TFT_WHITE);
+        c.fillCircle(86, 48, 6, TFT_WHITE);
+        return;
+    }
+    if (expr == grok_ble::EXPR_ALERT) {
+        c.fillRoundRect(59, 24, 10, 30, 5, accent);
+        c.fillCircle(64, 63, 6, accent);
+        return;
+    }
+    // Solid Grok Bot body circle + high-contrast eyes
+    c.fillCircle(64, 48, 25, accent);
+    uint16_t eye_col = (expr == grok_ble::EXPR_IDLE) ? TFT_BLACK : TFT_WHITE;
+    int lx = cx - 8;
+    int rx = cx + 8;
 
-    int lx = cx - 12;
-    int rx = cx + 12;
-
-    auto draw_eye = [&](int ex, int ey, bool closed, bool right_eye) {
-        if (closed) {
-            c.fillRoundRect(ex - 7, ey - 2, 14, 4, 2, TFT_WHITE);
+    auto draw_eye = [&](int ex, int ey, bool closed) {
+        if (closed || expr == grok_ble::EXPR_SLEEPING) {
+            c.fillRoundRect(ex - 5, ey - 1, 10, 3, 1, eye_col);
             return;
         }
-        if (expr == grok_ble::EXPR_HAPPY || expr == grok_ble::EXPR_EXCITED) {
-            // Arch smile eye
-            c.fillCircle(ex, ey + 2, 7, TFT_WHITE);
-            c.fillCircle(ex, ey + 6, 6, c.color565(12, 18, 32));
+        if (expr == grok_ble::EXPR_HAPPY || expr == grok_ble::EXPR_CELEBRATE) {
+            c.fillCircle(ex, ey + 1, 5, eye_col);
+            c.fillCircle(ex, ey + 4, 4, accent);
             return;
         }
-        int ew = (expr == grok_ble::EXPR_SURPRISED) ? 11 : 9;
-        int eh = (expr == grok_ble::EXPR_SURPRISED) ? 18 : ((expr == grok_ble::EXPR_CURIOUS && right_eye) ? 11 : 15);
-        c.fillRoundRect(ex - ew / 2, ey - eh / 2, ew, eh, ew / 2, TFT_WHITE);
-        if (expr == grok_ble::EXPR_ANGRY) {
-            if (!right_eye) c.fillTriangle(ex - 6, ey - 9, ex + 7, ey - 9, ex + 7, ey - 1, c.color565(12, 18, 32));
-            else            c.fillTriangle(ex - 7, ey - 9, ex + 6, ey - 9, ex - 7, ey - 1, c.color565(12, 18, 32));
-        } else if (expr == grok_ble::EXPR_DROWSY) {
-            c.fillRect(ex - 6, ey - 9, 12, 8, c.color565(12, 18, 32));
-        }
+        int ew = (expr == grok_ble::EXPR_SURPRISED) ? 7 : 5;
+        int eh = (expr == grok_ble::EXPR_SURPRISED) ? 14 : 11;
+        c.fillRoundRect(ex - ew / 2, ey - eh / 2, ew, eh, ew / 2, eye_col);
     };
-
-    draw_eye(lx, cy, wink_l || (expr == grok_ble::EXPR_PROTECT && !wink_r), false);
-    draw_eye(rx, cy, wink_r, true);
+    draw_eye(lx, cy - 2, wink_l);
+    draw_eye(rx, cy - 2, wink_r);
+    if (expr == grok_ble::EXPR_NOTIFY) {
+        c.fillCircle(83, 30, 7, c.color565(7, 10, 18));
+        c.fillCircle(83, 30, 5, c.color565(30, 139, 240));
+    }
 }
 
 static void render_hud(const JoyInput &in, const grok_ble::StatusPacket &st, bool has_st,

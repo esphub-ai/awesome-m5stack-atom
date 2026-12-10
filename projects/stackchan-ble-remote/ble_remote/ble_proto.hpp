@@ -44,22 +44,22 @@ enum ActionCmd : uint8_t {
 };
 
 enum ExpressionId : uint8_t {
-    EXPR_NEUTRAL   = 0,
+    EXPR_IDLE      = 0,
     EXPR_HAPPY     = 1,
-    EXPR_SURPRISED = 2,
-    EXPR_CURIOUS   = 3,
-    EXPR_ANGRY     = 4,
-    EXPR_DROWSY    = 5,
-    EXPR_RECOIL    = 6,
-    EXPR_PROTECT   = 7,
-    EXPR_EXCITED   = 8,
+    EXPR_WORKING   = 2,
+    EXPR_THINKING  = 3,
+    EXPR_CELEBRATE = 4,
+    EXPR_SURPRISED = 5,
+    EXPR_ALERT     = 6,
+    EXPR_NOTIFY    = 7,
+    EXPR_SLEEPING  = 8,
     EXPR_COUNT     = 9,
 };
 
 static inline const char *expression_name(uint8_t id) {
     static const char *kNames[EXPR_COUNT] = {
-        "NEUTRAL", "HAPPY", "SURPRISED", "CURIOUS", "ANGRY",
-        "DROWSY", "RECOIL", "PROTECT", "EXCITED",
+        "IDLE", "HAPPY", "WORKING", "THINKING", "CELEBRATE",
+        "SURPRISED", "ALERT", "NOTIFY", "SLEEPING",
     };
     return (id < EXPR_COUNT) ? kNames[id] : "UNKNOWN";
 }
